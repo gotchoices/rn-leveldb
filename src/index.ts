@@ -107,6 +107,14 @@ export interface LevelDBI {
   // Caller should delete the iterator when it is no longer needed.
   // The returned iterator should be closed before this db is closed.
   newIterator(): LevelDBIteratorI;
+
+  // Applies all of the batch's operations atomically. Throws an exception on error.
+  //
+  // `options.sync` true writes the batch with `leveldb::WriteOptions.sync = true`, so the call returns only once the
+  // write has reached the disk and therefore survives a power cut or kernel crash. Omitting it (or passing false) keeps
+  // LevelDB's default, where a crash of the machine may lose recent writes. A synced write costs an fsync, so it is far
+  // slower than the default: sync per group of writes, not per key.
+  write(batch: LevelDBWriteBatchI, options?: { sync?: boolean }): void;
 }
 
 export class LevelDBWriteBatch implements LevelDBWriteBatchI {
@@ -255,8 +263,12 @@ export class LevelDB implements LevelDBI {
     return new LevelDBIterator(this.ref);
   }
 
-  write(batch: LevelDBWriteBatch) {
-    g.leveldbWriteWriteBatch(this.ref, batch.ref);
+  // See LevelDBI.write for what `options.sync` guarantees and what it costs.
+  write(batch: LevelDBWriteBatch, options?: { sync?: boolean }) {
+    if (this.ref === undefined) {
+      throw new Error('LevelDB.write: could not write, the DB was closed!');
+    }
+    g.leveldbWriteWriteBatch(this.ref, batch.ref, options?.sync === true);
   }
 
   // Merges the data from another LevelDB into this one. All keys from src will be written into this LevelDB,

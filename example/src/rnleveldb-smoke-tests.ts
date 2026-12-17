@@ -26,6 +26,7 @@ export function runRnLeveldbSmokeTests(): string[] {
     { name: 'WriteBatch: put two keys', fn: testWriteBatchPutTwo },
     { name: 'WriteBatch: last-write-wins', fn: testWriteBatchLastWriteWins },
     { name: 'WriteBatch: delete wins if last', fn: testWriteBatchDeleteLastWins },
+    { name: 'WriteBatch: write with { sync: true }', fn: testWriteBatchSync },
     { name: 'WriteBatch close -> further use throws', fn: testWriteBatchCloseThrows },
     { name: 'DB close prevents further use', fn: testDbClosePreventsUse },
     { name: 'destroyDB: throws if open', fn: testDestroyDbThrowsIfOpen },
@@ -303,6 +304,26 @@ function testWriteBatchDeleteLastWins(): void {
       b.close();
     }
     assert(db.getStr('k') === null, 'expected delete to win if last');
+  } finally {
+    db.close();
+  }
+}
+
+// Proves the optional sync flag is accepted end to end through JSI and that the batch still lands. Durability itself
+// (surviving a power cut) cannot be observed in-process, so this does not attempt to test it.
+function testWriteBatchSync(): void {
+  const db = new LevelDB(newDbName('batch-sync'), true, false);
+  try {
+    const b = new LevelDBWriteBatch();
+    try {
+      b.put('k1', 'v1');
+      b.put('k2', 'v2');
+      db.write(b, { sync: true });
+    } finally {
+      b.close();
+    }
+    assert(db.getStr('k1') === 'v1', 'expected k1=v1 after synced write');
+    assert(db.getStr('k2') === 'v2', 'expected k2=v2 after synced write');
   } finally {
     db.close();
   }

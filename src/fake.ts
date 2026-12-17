@@ -1,4 +1,4 @@
-import type { LevelDBI, LevelDBIteratorI } from "./index";
+import type { LevelDBI, LevelDBIteratorI, LevelDBWriteBatchI } from "./index";
 
 // Return the position at the first key in the source that is at or past `k`.
 function getIdx(kv: null | [ArrayBuffer, ArrayBuffer][], k: ArrayBuffer | string, start?: number, end?: number): number {
@@ -146,6 +146,34 @@ export function arraybufLt(a: ArrayBuffer, b: ArrayBuffer): boolean {
 }
 
 
+// Records the operations so FakeLevelDB.write can replay them; the real WriteBatch keeps them natively, where JS cannot
+// read them back, so the fake needs its own batch type rather than accepting any LevelDBWriteBatchI.
+export class FakeLevelDBWriteBatch implements LevelDBWriteBatchI {
+  public ops: null | Array<['put', ArrayBuffer, ArrayBuffer] | ['delete', ArrayBuffer]>;
+
+  constructor() {
+    this.ops = [];
+  }
+
+  put(k: ArrayBuffer | string, v: ArrayBuffer | string) {
+    if (!this.ops) {
+      throw new Error('FakeLevelDBWriteBatch was closed!');
+    }
+    this.ops.push(['put', toArraybuf(k), toArraybuf(v)]);
+  }
+
+  delete(k: ArrayBuffer | string) {
+    if (!this.ops) {
+      throw new Error('FakeLevelDBWriteBatch was closed!');
+    }
+    this.ops.push(['delete', toArraybuf(k)]);
+  }
+
+  close() {
+    this.ops = null;
+  }
+}
+
 export class FakeLevelDB implements LevelDBI {
   // The in-mem storage, as a sorted Array of KVs. The keys & values are stored as ArrayBuffers, which has the advantage
   // that it's very close to how LevelDB works.
@@ -199,5 +227,25 @@ export class FakeLevelDB implements LevelDBI {
 
   newIterator(): LevelDBIteratorI {
     return new FakeLevelDBIterator(this);
+  }
+
+  // The options argument is accepted and ignored: `sync` is about reaching the disk, and this fake has no disk.
+  write(batch: LevelDBWriteBatchI, _options?: { sync?: boolean }) {
+    if (!this.kv) {
+      throw new Error('FakeLevelDB was closed!');
+    }
+    if (!(batch instanceof FakeLevelDBWriteBatch)) {
+      throw new Error('FakeLevelDB.write: expected a FakeLevelDBWriteBatch!');
+    }
+    if (!batch.ops) {
+      throw new Error('FakeLevelDBWriteBatch was closed!');
+    }
+    for (const op of batch.ops) {
+      if (op[0] === 'put') {
+        this.put(op[1], op[2]);
+      } else {
+        this.delete(op[1]);
+      }
+    }
   }
 }

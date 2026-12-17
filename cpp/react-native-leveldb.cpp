@@ -409,7 +409,7 @@ void installLeveldb(jsi::Runtime& jsiRuntime, std::string documentDir) {
   auto leveldbWriteWriteBatch = jsi::Function::createFromHostFunction(
       jsiRuntime,
       jsi::PropNameID::forAscii(jsiRuntime, "leveldbWriteWriteBatch"),
-      2,  // dbs index, batches index
+      3,  // dbs index, batches index, optional syncBool
       [](jsi::Runtime& runtime, const jsi::Value& thisValue, const jsi::Value* arguments, size_t count) -> jsi::Value {
         std::string dbErr;
         leveldb::DB* db = valueToDb(arguments[0], &dbErr);
@@ -423,7 +423,13 @@ void installLeveldb(jsi::Runtime& jsiRuntime, std::string documentDir) {
           throw jsi::JSError(runtime, "leveldbWriteWriteBatch/" + batchErr);
         }
 
-        leveldb::Status status = db->Write(leveldb::WriteOptions(), batch);
+        // The sync argument is optional and deliberately permissive: callers written against the
+        // two-argument signature (including other packages sharing this native module) must keep
+        // working, so anything that isn't an explicit boolean means the LevelDB default of false.
+        leveldb::WriteOptions writeOptions;
+        writeOptions.sync = count >= 3 && arguments[2].isBool() && arguments[2].getBool();
+
+        leveldb::Status status = db->Write(writeOptions, batch);
         if (!status.ok()) {
           throw jsi::JSError(runtime, "leveldbWriteWriteBatch/" + status.ToString());
         }

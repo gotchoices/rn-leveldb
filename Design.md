@@ -47,6 +47,11 @@ It was discovered that the react-native-leveldb repo contained an [open pull req
 - **Wouldn't it be more efficient to give proper access to native leveldb batch features? Is this reasonable/feasible?**
   - **Answer**: Yes, and it’s already implemented here. This approach is the “right” one: it preserves LevelDB’s atomicity semantics and avoids per-operation JNI/ObjC/JSI overhead.
 
+- **Durability of a batch write**
+  - `db.write(batch)` uses `leveldb::WriteOptions` defaults, i.e. `sync = false`: the batch is atomic and survives a crash of the app process, but a power cut or kernel crash may lose it.
+  - `db.write(batch, { sync: true })` sets `WriteOptions.sync = true`, so `DB::Write` returns only once the write is durable on disk. The native binding reads an optional third JSI argument and treats anything that is not an explicit boolean `true` as false, so existing two-argument callers are unaffected.
+  - **Deliberately not provided**: a sync flag on `put`/`delete`, a standalone `sync()` method (LevelDB has none, and faking it with a synced empty batch would only sync the current log file), and a database-wide always-sync open option (it would make every write pay an fsync, where callers want to choose per group of writes).
+
 ### React Native specificity / portability
 
 - **How much of the current package is really unique to a react-native deployment?**

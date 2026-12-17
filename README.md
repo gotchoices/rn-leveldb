@@ -11,7 +11,7 @@ Superfast React Native bindings for LevelDB:
 `rn-leveldb` is a fork of [`react-native-leveldb`](https://github.com/greentriangle/react-native-leveldb) published under a new npm name.
 
 Key fork feature:
-- **Atomic multi-key writes via native LevelDB `WriteBatch`** exposed to JS/TS as `LevelDBWriteBatch` + `db.write(batch)`.
+- **Atomic multi-key writes via native LevelDB `WriteBatch`** exposed to JS/TS as `LevelDBWriteBatch` + `db.write(batch)`, optionally synced to disk with `db.write(batch, { sync: true })`.
 
 ## Installation
 
@@ -76,6 +76,19 @@ db.write(batch); // atomic at the LevelDB layer
 batch.close();
 db.close();
 ```
+
+### Durable (synced) batch writes
+
+By default LevelDB returns from a write as soon as it has handed the data to the operating system. A crash of the app
+process alone loses nothing, but a power cut or kernel crash can lose recent writes. Pass `{ sync: true }` to make
+`db.write` return only once the batch is on disk, so it survives those too:
+
+```ts
+db.write(batch, { sync: true });
+```
+
+This costs an `fsync` per call and is therefore much slower than a default write — on phone storage, dramatically so.
+Sync once per group of writes that must be durable together, never per key.
 
 ## Contributing
 
