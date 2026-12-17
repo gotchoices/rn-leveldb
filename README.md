@@ -128,37 +128,44 @@ or `npm install` has everything needed to build).
 
 This package is published to npm as [`rn-leveldb`](https://www.npmjs.com/package/rn-leveldb)
 (owner: `gotchoices`). npm won't accept a re-publish of an existing version, so
-every release needs a version bump.
+every release needs a version bump. **Don't bump `package.json` in feature
+changes**: `yarn release` does the bump.
 
-1. **Commit and push** all changes (including any `cpp/leveldb` updates) to
-   `master` first.
-2. **Bump the version + tag.** Either:
-   - `yarn release` — runs [release-it] (interactive: bumps version, tags,
-     pushes, publishes), or
-   - manual: `npm version patch` (or `minor`/`major`) to bump `package.json` and
-     create a git tag.
-
-   If `package.json` already carries the version you are about to release (a
-   change may have bumped it along with the feature), do **not** bump again —
-   that would skip a version. Just create the tag: `git tag v<version> && git
-   push --tags`.
-3. **`lib/` is built automatically** by the `prepare` hook (`bob build`) during
-   `npm publish` — no manual build step needed.
-4. **Verify the tarball before publishing:**
+1. **Commit** everything (including any `cpp/leveldb` updates) on `master`.
+2. **Run the checks** on that commit:
    ```sh
-   npm publish --dry-run
+   yarn verify       # typescript + lint + jest
    ```
-   Confirm it includes `cpp/leveldb/util/env_posix.cc` (with the memory-order
-   fix), the built `lib/`, `android/`, `ios/`, and `rn-leveldb.podspec`, and that
+   `yarn verify` does not compile the C++ binding. If `cpp/` changed, build the
+   example app and run its smoke tests (`example/src/rnleveldb-smoke-tests.ts`).
+3. **Optionally verify the tarball:** `npm publish --dry-run`. Confirm it
+   includes `cpp/leveldb/util/env_posix.cc` (with the memory-order fix), the
+   built `lib/`, `android/`, `ios/`, and `rn-leveldb.podspec`, and that
    `cpp/leveldb/third_party` is absent.
-5. **Log in and publish** (one-time `npm login` as `gotchoices`):
+4. **Release** (one-time `npm login` as `gotchoices`; `gh auth login` for the
+   GitHub release):
    ```sh
-   npm publish
+   yarn release
    ```
-6. **Consume it** in a host app: bump the `rn-leveldb` dependency to the new
+   This runs these steps in order, stopping at the first failure:
+   - `scripts/release-preflight.mjs`: shows the git state and asks you to type
+     `release`.
+   - `yarn bump` ([bumpp]): prompts for the new version, then commits
+     `chore: release vX.Y.Z`, tags `vX.Y.Z` and pushes.
+   - `yarn pub`: runs `npm publish`. The `prepare` hook (`bob build`) builds
+     `lib/`.
+   - `yarn await-published`: waits until npm lists the version *and* serves its
+     tarball.
+   - `yarn gh-release`: creates the GitHub release for `vX.Y.Z`. It uses
+     `.release-notes.pending.md` (untracked) as the notes if that file exists,
+     otherwise GitHub's generated notes.
+
+   If a step after `yarn pub` fails, the package is already on npm. Re-run just
+   the remaining steps (`yarn await-published`, then `yarn gh-release`).
+5. **Consume it** in a host app: bump the `rn-leveldb` dependency to the new
    version, `yarn install`, then `cd ios && pod install`, and rebuild.
 
-[release-it]: https://github.com/release-it/release-it
+[bumpp]: https://github.com/antfu-collective/bumpp
 
 ## License
 

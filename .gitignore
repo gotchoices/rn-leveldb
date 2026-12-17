@@ -71,3 +71,6 @@ example/ios/.xcode.env
 
 # Yarn Berry regenerable install cache
 .yarn/install-state.gz
+
+# Curated notes for the next GitHub release; consumed by scripts/gh-release.mjs
+.release-notes.pending.md
