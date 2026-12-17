@@ -1,12 +1,12 @@
 import * as React from 'react';
-import {StyleSheet, View, Text} from 'react-native';
+import { StyleSheet, View, Text } from 'react-native';
 import {
   benchmarkAsyncStorage,
   benchmarkLeveldb,
   type BenchmarkResults,
-  BenchmarkResultsView
-} from "./benchmark";
-import {leveldbExample, leveldbTests} from "./example";
+  BenchmarkResultsView,
+} from './benchmark';
+import { leveldbExample, leveldbTests } from './example';
 import { runRnLeveldbSmokeTests } from './rnleveldb-smoke-tests';
 
 interface BenchmarkState {
@@ -19,7 +19,7 @@ interface BenchmarkState {
 }
 
 export default class App extends React.Component<{}, BenchmarkState> {
-  state: BenchmarkState = {leveldbTests: [], smokeTests: []};
+  state: BenchmarkState = { leveldbTests: [], smokeTests: [] };
 
   componentDidMount() {
     try {
@@ -30,7 +30,9 @@ export default class App extends React.Component<{}, BenchmarkState> {
         smokeTests: runRnLeveldbSmokeTests(),
       });
 
-      benchmarkAsyncStorage().then(res => this.setState({asyncStorage: res}));
+      benchmarkAsyncStorage().then((res) =>
+        this.setState({ asyncStorage: res })
+      );
     } catch (e) {
       console.error('Error running benchmark:', e);
     }
@@ -39,15 +41,31 @@ export default class App extends React.Component<{}, BenchmarkState> {
   render() {
     return (
       <View style={styles.container}>
-        <Text>Example validity: {this.state.leveldbExample == undefined ? '' : this.state.leveldbExample ? 'passed' : 'failed'}</Text>
-        {this.state.leveldb && <BenchmarkResultsView title="LevelDB" {...this.state.leveldb} />}
-        {this.state.leveldbTests && this.state.leveldbTests.map((msg, idx) =>
-          <Text key={idx}>Test: {msg}</Text>
+        <Text>
+          Example validity:{' '}
+          {this.state.leveldbExample == undefined
+            ? ''
+            : this.state.leveldbExample
+            ? 'passed'
+            : 'failed'}
+        </Text>
+        {this.state.leveldb && (
+          <BenchmarkResultsView title="LevelDB" {...this.state.leveldb} />
         )}
-        {this.state.smokeTests && this.state.smokeTests.map((msg, idx) =>
-          <Text key={`smoke-${idx}`}>Smoke: {msg}</Text>
+        {this.state.leveldbTests &&
+          this.state.leveldbTests.map((msg, idx) => (
+            <Text key={idx}>Test: {msg}</Text>
+          ))}
+        {this.state.smokeTests &&
+          this.state.smokeTests.map((msg, idx) => (
+            <Text key={`smoke-${idx}`}>Smoke: {msg}</Text>
+          ))}
+        {this.state.asyncStorage && (
+          <BenchmarkResultsView
+            title="AsyncStorage"
+            {...this.state.asyncStorage}
+          />
         )}
-        {this.state.asyncStorage && <BenchmarkResultsView title="AsyncStorage" {...this.state.asyncStorage} />}
         {this.state.error && <Text>ERROR RUNNING: {this.state.error}</Text>}
       </View>
     );

@@ -1,7 +1,12 @@
-import type { LevelDBI, LevelDBIteratorI, LevelDBWriteBatchI } from "./index";
+import type { LevelDBI, LevelDBIteratorI, LevelDBWriteBatchI } from './index';
 
 // Return the position at the first key in the source that is at or past `k`.
-function getIdx(kv: null | [ArrayBuffer, ArrayBuffer][], k: ArrayBuffer | string, start?: number, end?: number): number {
+function getIdx(
+  kv: null | [ArrayBuffer, ArrayBuffer][],
+  k: ArrayBuffer | string,
+  start?: number,
+  end?: number
+): number {
   if (!kv) {
     throw new Error('FakeLevelDB was closed!');
   }
@@ -18,7 +23,8 @@ function getIdx(kv: null | [ArrayBuffer, ArrayBuffer][], k: ArrayBuffer | string
       return pivot;
     }
   }
-  if (!arraybufGt(kv[pivot]![0], k) && !arraybufGt(k, kv[pivot]![0])) { // equality check, done as the inverse of <>
+  if (!arraybufGt(kv[pivot]![0], k) && !arraybufGt(k, kv[pivot]![0])) {
+    // equality check, done as the inverse of <>
     return pivot;
   }
   if (arraybufGt(kv[pivot]![0], k)) {
@@ -37,7 +43,7 @@ export class FakeLevelDBIterator implements LevelDBIteratorI {
       throw new Error(`Could't make FakeLevelDBIterator: DB was closed!`);
     }
 
-    this.kv = [...db.kv];  // This creates a snapshot, like LevelDB would!
+    this.kv = [...db.kv]; // This creates a snapshot, like LevelDB would!
     this.pos = undefined;
   }
 
@@ -89,7 +95,11 @@ export class FakeLevelDBIterator implements LevelDBIteratorI {
   }
   compareKey(target: string | ArrayBuffer): number {
     const arrTarget = toArraybuf(target);
-    return (arraybufGt(this.kv[this.pos!]![0], arrTarget) ? 1 : arraybufLt(this.kv[this.pos!]![0], target as ArrayBuffer) ? -1 : 0);
+    return arraybufGt(this.kv[this.pos!]![0], arrTarget)
+      ? 1
+      : arraybufLt(this.kv[this.pos!]![0], target as ArrayBuffer)
+      ? -1
+      : 0;
   }
 }
 
@@ -99,7 +109,7 @@ var decoder = new (global as any).TextDecoder();
 var encoder = new (global as any).TextEncoder();
 
 export function toString(buf: string | ArrayBuffer): string {
-  if (typeof buf == 'string') {
+  if (typeof buf === 'string') {
     return buf;
   }
 
@@ -145,11 +155,12 @@ export function arraybufLt(a: ArrayBuffer, b: ArrayBuffer): boolean {
   return keyA.byteLength < keyB.byteLength;
 }
 
-
 // Records the operations so FakeLevelDB.write can replay them; the real WriteBatch keeps them natively, where JS cannot
 // read them back, so the fake needs its own batch type rather than accepting any LevelDBWriteBatchI.
 export class FakeLevelDBWriteBatch implements LevelDBWriteBatchI {
-  public ops: null | Array<['put', ArrayBuffer, ArrayBuffer] | ['delete', ArrayBuffer]>;
+  public ops: null | Array<
+    ['put', ArrayBuffer, ArrayBuffer] | ['delete', ArrayBuffer]
+  >;
 
   constructor() {
     this.ops = [];
@@ -208,7 +219,11 @@ export class FakeLevelDB implements LevelDBI {
   delete(k: ArrayBuffer | string) {
     k = toArraybuf(k);
     const curIdx = getIdx(this.kv, k);
-    if (curIdx < this.kv!.length && !arraybufGt(this.kv![curIdx]![0], k) && !arraybufGt(k, this.kv![curIdx]![0])) {
+    if (
+      curIdx < this.kv!.length &&
+      !arraybufGt(this.kv![curIdx]![0], k) &&
+      !arraybufGt(k, this.kv![curIdx]![0])
+    ) {
       this.kv!.splice(curIdx, 1);
     }
   }

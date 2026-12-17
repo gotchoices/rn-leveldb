@@ -111,15 +111,18 @@
   },
   "eslintConfig": {
     "root": true,
-    "parser": "@babel/eslint-parser",
     "extends": [
-      "@react-native-community",
+      "@react-native",
+      "prettier"
+    ],
+    "plugins": [
       "prettier"
     ],
     "rules": {
       "prettier/prettier": [
         "error",
         {
+          "endOfLine": "auto",
           "quoteProps": "consistent",
           "singleQuote": true,
           "tabWidth": 2,
@@ -131,9 +134,11 @@
   },
   "eslintIgnore": [
     "node_modules/",
-    "lib/"
+    "lib/",
+    "tess/"
   ],
   "prettier": {
+    "endOfLine": "auto",
     "quoteProps": "consistent",
     "singleQuote": true,
     "tabWidth": 2,

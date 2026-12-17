@@ -1,5 +1,5 @@
-import {LevelDB, LevelDBWriteBatch} from "rn-leveldb";
-import {bufEquals, getRandomString} from "./test-util";
+import { LevelDB, LevelDBWriteBatch } from 'rn-leveldb';
+import { bufEquals, getRandomString } from './test-util';
 
 export function leveldbExample(): boolean {
   // Open a potentially new database.
@@ -21,7 +21,7 @@ export function leveldbExample(): boolean {
   // Get values as string or as an ArrayBuffer (useful for binary data).
   const readStringValue = db.getStr('key');
   const readBufferValue = new Uint32Array(db.getBuf(key.buffer)!);
-  console.log(readStringValue, readBufferValue);  // logs: value [654321]
+  console.log(readStringValue, readBufferValue); // logs: value [654321]
 
   // Iterate over a range of values (here, from key "key" to the end.)
   let iter = db.newIterator();
@@ -34,10 +34,13 @@ export function leveldbExample(): boolean {
   // Iterators will throw an error if used after this.
   iter.close();
 
-  db.close();  // Same for databases.
+  db.close(); // Same for databases.
 
-  return readStringValue == 'value' &&
-    readBufferValue.length == 1 && readBufferValue[0] == 654321;
+  return (
+    readStringValue == 'value' &&
+    readBufferValue.length == 1 &&
+    readBufferValue[0] == 654321
+  );
 }
 
 export function leveldbTestMerge(batchMerge: boolean) {
@@ -70,7 +73,11 @@ export function leveldbTestMerge(batchMerge: boolean) {
     errors.push(`key2 didn't have expected value: ${dbDst.getStr('key2')}`);
   }
   if (!bufEquals(dbDst.getBuf(key3.buffer)!, value3New.buffer)) {
-    errors.push(`key3 (buf) didn't have expected value: ${new Uint8Array(dbDst.getBuf(key3.buffer)!)}`);
+    errors.push(
+      `key3 (buf) didn't have expected value: ${new Uint8Array(
+        dbDst.getBuf(key3.buffer)!
+      )}`
+    );
   }
   if (dbDst.getStr('keep') != 'value') {
     errors.push(`keep didn't have expected value: ${dbDst.getStr('keep')}`);
@@ -96,18 +103,26 @@ function leveldbTestWriteBatch() {
   dbDst.write(writeBatch);
   writeBatch.close();
 
-  const errors: string[] = []
+  const errors: string[] = [];
   if (!bufEquals(dbDst.getBuf(key1.buffer)!, value1.buffer)) {
-    errors.push(`leveldbTestWriteBatch: key1 didn't have expected value: ${new Uint8Array(dbDst.getBuf(key1.buffer)!)}`);
+    errors.push(
+      `leveldbTestWriteBatch: key1 didn't have expected value: ${new Uint8Array(
+        dbDst.getBuf(key1.buffer)!
+      )}`
+    );
   }
   if (!bufEquals(dbDst.getBuf(key2.buffer)!, value2.buffer)) {
-    errors.push(`leveldbTestWriteBatch: key2 didn't have expected value: ${new Uint8Array(dbDst.getBuf(key2.buffer)!)}`);
+    errors.push(
+      `leveldbTestWriteBatch: key2 didn't have expected value: ${new Uint8Array(
+        dbDst.getBuf(key2.buffer)!
+      )}`
+    );
   }
 
   try {
     writeBatch.put(key2.buffer, value2.buffer);
     errors.push(`leveldbTestWriteBatch: FAILED! No exception after close.`);
-  } catch(e: any) {
+  } catch (e: any) {
     // Expected an exception
   }
 
@@ -118,22 +133,29 @@ function leveldbTestWriteBatch() {
   writeBatchDelete.close();
 
   if (dbDst.getBuf(key1.buffer) !== null) {
-    errors.push(`leveldbTestWriteBatch: key1 didn't have expected value: ${new Uint8Array(dbDst.getBuf(key1.buffer)!)}`);
+    errors.push(
+      `leveldbTestWriteBatch: key1 didn't have expected value: ${new Uint8Array(
+        dbDst.getBuf(key1.buffer)!
+      )}`
+    );
   }
   if (dbDst.getBuf(key2.buffer) !== null) {
-    errors.push(`leveldbTestWriteBatch: key2 didn't have expected value: ${new Uint8Array(dbDst.getBuf(key2.buffer)!)}`);
+    errors.push(
+      `leveldbTestWriteBatch: key2 didn't have expected value: ${new Uint8Array(
+        dbDst.getBuf(key2.buffer)!
+      )}`
+    );
   }
 
   try {
     writeBatch.delete(key2.buffer);
     errors.push(`leveldbTestWriteBatch: FAILED! No exception after close.`);
-  } catch(e: any) {
+  } catch (e: any) {
     // Expected an exception
   }
 
-  return errors
+  return errors;
 }
-
 
 export function leveldbTests() {
   let s: string[] = [];

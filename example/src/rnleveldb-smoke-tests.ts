@@ -19,20 +19,53 @@ export function runRnLeveldbSmokeTests(): string[] {
     { name: 'put/getStr/delete (string)', fn: testPutGetDeleteString },
     { name: 'put/getBuf/delete (ArrayBuffer)', fn: testPutGetDeleteBuffer },
     { name: 'utf8 string roundtrip (unicode)', fn: testUtf8RoundTrip },
-    { name: 'iterator seekToFirst/seekLast ordering', fn: testIteratorOrdering },
+    {
+      name: 'iterator seekToFirst/seekLast ordering',
+      fn: testIteratorOrdering,
+    },
     { name: 'iterator seek + compareKey', fn: testIteratorSeekCompare },
-    { name: 'iterator close -> further use throws', fn: testIteratorCloseThrows },
-    ...(enableBinaryKeyTests ? [{ name: 'binary keys: ordering + seek', fn: testBinaryKeysOrderingSeek }] : []),
+    {
+      name: 'iterator close -> further use throws',
+      fn: testIteratorCloseThrows,
+    },
+    ...(enableBinaryKeyTests
+      ? [
+          {
+            name: 'binary keys: ordering + seek',
+            fn: testBinaryKeysOrderingSeek,
+          },
+        ]
+      : []),
     { name: 'WriteBatch: put two keys', fn: testWriteBatchPutTwo },
     { name: 'WriteBatch: last-write-wins', fn: testWriteBatchLastWriteWins },
-    { name: 'WriteBatch: delete wins if last', fn: testWriteBatchDeleteLastWins },
+    {
+      name: 'WriteBatch: delete wins if last',
+      fn: testWriteBatchDeleteLastWins,
+    },
     { name: 'WriteBatch: write with { sync: true }', fn: testWriteBatchSync },
-    { name: 'WriteBatch close -> further use throws', fn: testWriteBatchCloseThrows },
+    {
+      name: 'WriteBatch close -> further use throws',
+      fn: testWriteBatchCloseThrows,
+    },
     { name: 'DB close prevents further use', fn: testDbClosePreventsUse },
     { name: 'destroyDB: throws if open', fn: testDestroyDbThrowsIfOpen },
     { name: 'destroyDB: removes closed DB', fn: testDestroyDbRemovesClosedDb },
-    ...(enableUnsafeNegativeTests ? [{ name: 'UNSAFE: iterator after DB close -> throws (may crash native)', fn: unsafeTestIteratorAfterDbCloseThrows }] : []),
-    ...(enableUnsafeNegativeTests ? [{ name: 'UNSAFE: destroyDB(force) while open (may crash native)', fn: unsafeTestDestroyDbForceWhileOpen }] : []),
+    ...(enableUnsafeNegativeTests
+      ? [
+          {
+            name: 'UNSAFE: iterator after DB close -> throws (may crash native)',
+            fn: unsafeTestIteratorAfterDbCloseThrows,
+          },
+        ]
+      : []),
+    ...(enableUnsafeNegativeTests
+      ? [
+          {
+            name: 'UNSAFE: destroyDB(force) while open (may crash native)',
+            fn: unsafeTestDestroyDbForceWhileOpen,
+          },
+        ]
+      : []),
   ];
 
   for (const t of tests) {
@@ -54,7 +87,11 @@ export function runRnLeveldbSmokeTests(): string[] {
 }
 
 // Keep optional/unsafe tests "referenced" so TS/linters don't flag them as unused.
-void [testBinaryKeysOrderingSeek, unsafeTestIteratorAfterDbCloseThrows, unsafeTestDestroyDbForceWhileOpen];
+void [
+  testBinaryKeysOrderingSeek,
+  unsafeTestIteratorAfterDbCloseThrows,
+  unsafeTestDestroyDbForceWhileOpen,
+];
 
 function newDbName(prefix: string): string {
   return `${prefix}-${getRandomString(12)}.db`;
@@ -198,7 +235,10 @@ function testIteratorCloseThrows(): void {
     db.put('a', '1');
     const it = db.newIterator().seekToFirst();
     it.close();
-    assertThrows(() => it.valid(), 'expected iterator.valid() to throw after close');
+    assertThrows(
+      () => it.valid(),
+      'expected iterator.valid() to throw after close'
+    );
   } finally {
     db.close();
   }
@@ -216,7 +256,10 @@ function unsafeTestIteratorAfterDbCloseThrows(): void {
     db.close();
   }
 
-  assertThrows(() => it.valid(), 'expected iterator.valid() to throw after db close');
+  assertThrows(
+    () => it.valid(),
+    'expected iterator.valid() to throw after db close'
+  );
   try {
     it.close();
   } catch {
@@ -241,9 +284,15 @@ function testBinaryKeysOrderingSeek(): void {
 
       assert(bufEquals(it.keyBuf(), k1), 'expected first binary key to be [1]');
       it.next();
-      assert(bufEquals(it.keyBuf(), k2), 'expected second binary key to be [2]');
+      assert(
+        bufEquals(it.keyBuf(), k2),
+        'expected second binary key to be [2]'
+      );
       it.next();
-      assert(bufEquals(it.keyBuf(), kff), 'expected third binary key to be [255]');
+      assert(
+        bufEquals(it.keyBuf(), kff),
+        'expected third binary key to be [255]'
+      );
 
       it.seek(k2);
       assert(it.valid(), 'expected iterator valid after seek([2])');
@@ -332,7 +381,10 @@ function testWriteBatchSync(): void {
 function testWriteBatchCloseThrows(): void {
   const b = new LevelDBWriteBatch();
   b.close();
-  assertThrows(() => b.put('k', 'v'), 'expected batch.put to throw after close');
+  assertThrows(
+    () => b.put('k', 'v'),
+    'expected batch.put to throw after close'
+  );
 }
 
 function testDbClosePreventsUse(): void {
@@ -346,7 +398,10 @@ function testDestroyDbThrowsIfOpen(): void {
 
   const db = new LevelDB(name, true, false);
   db.put('k', 'v');
-  assertThrows(() => LevelDB.destroyDB(name), 'expected destroyDB to throw if DB is open');
+  assertThrows(
+    () => LevelDB.destroyDB(name),
+    'expected destroyDB to throw if DB is open'
+  );
   db.close();
 }
 
@@ -358,13 +413,10 @@ function testDestroyDbRemovesClosedDb(): void {
   db.close();
 
   LevelDB.destroyDB(name);
-  assertThrows(
-    () => {
-      const reopened = new LevelDB(name, false, false);
-      reopened.close();
-    },
-    'expected open(createIfMissing=false) to throw after destroyDB'
-  );
+  assertThrows(() => {
+    const reopened = new LevelDB(name, false, false);
+    reopened.close();
+  }, 'expected open(createIfMissing=false) to throw after destroyDB');
 }
 
 function unsafeTestDestroyDbForceWhileOpen(): void {
@@ -376,7 +428,8 @@ function unsafeTestDestroyDbForceWhileOpen(): void {
   LevelDB.destroyDB(name, true);
 
   // At minimum, the JS wrapper should report closed.
-  assert(db.closed(), 'expected existing ref to report closed after forced destroy');
+  assert(
+    db.closed(),
+    'expected existing ref to report closed after forced destroy'
+  );
 }
-
-
