@@ -249,6 +249,9 @@ export class FakeLevelDB implements LevelDBI {
     if (!this.kv) {
       throw new Error('FakeLevelDB was closed!');
     }
+    // NOTE: `instanceof` compares against this module's class, so a consumer that somehow ends up with two copies of
+    // rn-leveldb installed would see this reject a legitimately constructed fake batch. If that is ever reported,
+    // switch to a structural check on `ops` instead.
     if (!(batch instanceof FakeLevelDBWriteBatch)) {
       throw new Error('FakeLevelDB.write: expected a FakeLevelDBWriteBatch!');
     }

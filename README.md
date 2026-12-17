@@ -137,6 +137,11 @@ every release needs a version bump.
      pushes, publishes), or
    - manual: `npm version patch` (or `minor`/`major`) to bump `package.json` and
      create a git tag.
+
+   If `package.json` already carries the version you are about to release (a
+   change may have bumped it along with the feature), do **not** bump again —
+   that would skip a version. Just create the tag: `git tag v<version> && git
+   push --tags`.
 3. **`lib/` is built automatically** by the `prepare` hook (`bob build`) during
    `npm publish` — no manual build step needed.
 4. **Verify the tarball before publishing:**
