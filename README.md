@@ -127,7 +127,8 @@ or `npm install` has everything needed to build).
 ## Releasing / publishing to npm
 
 This package is published to npm as [`rn-leveldb`](https://www.npmjs.com/package/rn-leveldb)
-(owner: `gotchoices`). npm won't accept a re-publish of an existing version, so
+(npm owner: `kjeib`; anyone else who publishes must first be added with
+`npm owner add <user> rn-leveldb`). npm won't accept a re-publish of an existing version, so
 every release needs a version bump. **Don't bump `package.json` in feature
 changes**: `yarn release` does the bump.
 
@@ -142,8 +143,11 @@ changes**: `yarn release` does the bump.
    includes `cpp/leveldb/util/env_posix.cc` (with the memory-order fix), the
    built `lib/`, `android/`, `ios/`, and `rn-leveldb.podspec`, and that
    `cpp/leveldb/third_party` is absent.
-4. **Release** (one-time `npm login` as `gotchoices`; `gh auth login` for the
-   GitHub release):
+4. **Release.** npm auth comes from the `NPM_TOKEN` environment variable via the
+   committed `.npmrc`. Set it to an npm token for an account with publish rights
+   on `rn-leveldb`, and check it with `npm whoami`. Don't put tokens in committed
+   files. `.yarnrc.yml` reads the same variable, but Yarn 1 ignores that file, so `.npmrc` is the one npm uses. Run
+   `gh auth login` for the GitHub release. Then:
    ```sh
    yarn release
    ```
