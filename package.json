@@ -1,5 +1,5 @@
 {
-  "name": "rn-leveldb",
+  "name": "@optimystic/rn-leveldb",
   "version": "3.12.0",
   "description": "Superfast React Native bindings for LevelDB",
   "main": "lib/commonjs/index",
